@@ -8,10 +8,7 @@
 LOG_MODULE_REGISTER(thingy91_golioth, LOG_LEVEL_DBG);
 
 #include <app_version.h>
-#include "app_buzzer.h"
-#include "app_rpc.h"
 #include "app_settings.h"
-#include "app_state.h"
 #include "app_sensors.h"
 #include <golioth/client.h>
 #include <golioth/stream.h>
@@ -75,17 +72,11 @@ static void start_golioth_client(void)
 
 	/*** Call Golioth APIs for other services in dedicated app files ***/
 
-	/* Observe State service data */
-	app_state_observe(client);
-
 	/* Set Golioth Client for streaming sensor data */
 	app_sensors_set_client(client);
 
 	/* Register Settings service */
 	app_settings_register(client);
-
-	/* Register RPC service */
-	app_rpc_register(client);
 }
 
 #ifdef CONFIG_SOC_SERIES_NRF91X
@@ -135,7 +126,6 @@ void button_pressed(const struct device *dev, struct gpio_callback *cb, uint32_t
 
 	LOG_DBG("Button pressed at %d", button_kernel_time);
 
-	play_beep_once();
 	k_wakeup(_system_thread);
 }
 
@@ -175,11 +165,6 @@ int main(void)
 	k_sem_take(&connected, K_FOREVER);
 #endif /* CONFIG_SOC_SERIES_NRF91X */
 
-	err = app_buzzer_init();
-	if (err) {
-		LOG_ERR("Unable to configure buzzer");
-	}
-
 	/* Set up user button */
 	err = gpio_pin_configure_dt(&user_btn, GPIO_INPUT);
 	if (err) {
@@ -200,7 +185,6 @@ int main(void)
 
 	while (true) {
 		app_sensors_read_and_stream();
-		app_state_counter_change();
 
 		k_sleep(K_SECONDS(get_loop_delay_s()));
 	}
